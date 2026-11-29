@@ -1,12 +1,8 @@
 # Student Portal 🏫
 
-![Build Status](https://github.com/Sonem11/StudentPortal/actions/workflows/tests.yml/badge.svg)
-
-
 ## Overview
 A simple web application demonstrating CRUD operations using **Flask** and **SQLite**.  
-This project connects backend (Flask), database (SQLite), and frontend (HTML + CSS).  
-Extended with **REST API endpoints** for JSON access, **JWT authentication**, and **pytest test CI/CD workflow coverage**.
+This project connects backend (Flask), database (SQLite), and frontend (HTML + CSS), and is extended with **REST API endpoints** for JSON access, **JWT authentication**, **Postman API Testing**, and **Black Box Testing** documentation.
 
 ---
 
@@ -18,7 +14,8 @@ Extended with **REST API endpoints** for JSON access, **JWT authentication**, an
 - REST API for programmatic access (CRUD)
 - JWT authentication for API routes
 - UML diagram showing project structure
-- Pytest test suite (`tests/`) for authentication and CRUD
+- Postman API Testing collection & documentation (`API testing/`)
+- Black Box Testing documentation, results & defect report (`Black_Box_Testing/`)
 
 ---
 
@@ -43,182 +40,121 @@ The following diagram illustrates the structure of the Student Portal:
 ---
 
 ## Technologies Used
-- Python 3.14
-- Flask framework
+- Python 3
+- Flask & Flask-Login
 - SQLite database
 - HTML + CSS frontend
-- PyJWT for authentication
-- Pytest for testing
+- PyJWT for API authentication
 - Gunicorn for deployment
+- Postman for API testing
 
 ---
 
 ## Run the App Locally
+You can launch the application using the included startup script (which installs dependencies, seeds the default admin user `admin` / `admin123`, and starts Flask):
+
+```bash
+bash start.sh
+```
+
+Or run manually:
+
 ```bash
 pip install -r requirements.txt
-python app.py
-Open in browser: http://127.0.0.1:5000
+python3 app.py
+```
 
-REST API Endpoints
-All REST routes are implemented in app.py.
-Responses are returned in JSON format.
+Open in browser: `http://127.0.0.1:5000`
 
-Method	Endpoint	Description	Example Response
-✅ GET	/students	Get all students	[{"id":1,"name":"Marko","age":18,"major":"Computer Science"}]
-✅ GET	/student/	Get student by ID	{"id":1,"name":"Marko","age":18,"major":"Computer Science"}
-➕ POST	/student	Add new student (JSON body)	{"message":"Student added successfully"}
-✏️ PUT	/student/	Update student by ID	{"message":"Student updated successfully"}
-❌ DELETE	/student/	Delete student by ID	{"message":"Student deleted successfully"}
+---
 
+## REST API Endpoints
+All REST routes are implemented in `app.py` and return JSON responses (protected by JWT Bearer authentication via `POST /api/login`).
 
-Example Usage (Windows CMD)
-bash
-# Get all students
-curl http://127.0.0.1:5000/students
+| Method | Endpoint | Description | Example Response |
+| :--- | :--- | :--- | :--- |
+| 🔑 `POST` | `/api/login` | Authenticate & get JWT token | `{"token":"<jwt_token>"}` |
+| ✅ `GET` | `/students` | Get all students (paginated) | `[{"id":1,"name":"Marko","age":18,"major":"Computer Science"}]` |
+| ✅ `GET` | `/student/<id>` | Get student by ID | `{"id":1,"name":"Marko","age":18,"major":"Computer Science"}` |
+| ➕ `POST` | `/student` | Add new student (JSON body) | `{"message":"Student added successfully"}` |
+| ✏️ `PUT` | `/student/<id>` | Update student by ID | `{"message":"Student updated successfully"}` |
+| ❌ `DELETE` | `/student/<id>` | Delete student by ID | `{"message":"Student deleted successfully"}` |
 
-# Get student by ID
-curl http://127.0.0.1:5000/student/1
+---
 
-# Add new student
-curl -X POST http://127.0.0.1:5000/student -H "Content-Type: application/json" -d "{\"name\":\"Petar\",\"age\":20,\"major\":\"Physics\"}"
+## API Testing (Postman)
+API testing deliverables are located in the [`API testing/`](./API%20testing/) folder:
 
-# Update student
-curl -X PUT http://127.0.0.1:5000/student/1 -H "Content-Type: application/json" -d "{\"name\":\"Marko Updated\",\"age\":19,\"major\":\"Math\"}"
+- **Postman Collection:** [Test_Collection_StudentPortal.json](./API%20testing/Test_Collection_StudentPortal.json)
+- **Documentation & Execution Results:** [Testing_Documentation.pdf](./API%20testing/Testing_Documentation.pdf)
 
-# Delete student
-curl -X DELETE http://127.0.0.1:5000/student/1
-🧪 Running Tests
-Test files are located in tests/.
+The Postman collection covers:
+- `POST /api/login` — JWT authentication and automatic token chaining
+- `POST /student` — Create a new student record (`201 Created`)
+- `GET /students` & `GET /student/<id>` — Retrieve paginated list and single student details (`200 OK`)
+- `PUT /student/<id>` — Update an existing student record (`200 OK`)
+- `DELETE /student/<id>` — Delete a student record (`200 OK`)
+- **Negative Test Case** — Calling `GET /students` without an `Authorization` header (`401 Unauthorized`)
 
-Run all tests:
+---
 
-bash
-pytest -v
-Run a single file:
+## Black Box Testing
+Black-box testing deliverables are located in the [`Black_Box_Testing/`](./Black_Box_Testing/) folder:
 
-bash
-pytest tests/test_auth.py
-Run a single test:
+- **Test Design & Execution Document:** [Black Box Testing Documentation.pdf](./Black_Box_Testing/Black%20Box%20Testing%20Documentation.pdf)
+- **Defect Report (PDF):** [Defect_Report_Black_Box_Testing.pdf](./Black_Box_Testing/Defect_Report_Black_Box_Testing.pdf)
+- **Test Cases & Results (Markdown):** [TEST_CASES_AND_RESULTS.md](./Black_Box_Testing/TEST_CASES_AND_RESULTS.md)
+- **Defect Report (Markdown):** [DEFECT_REPORT.md](./Black_Box_Testing/DEFECT_REPORT.md)
 
-bash
-pytest tests/test_students.py::test_add_student_api
-🚀 Deployment (Render.com)
-Create an account on Render.
+### Summary of Black Box Testing
+- **Techniques Applied:** Equivalence Partitioning, Boundary Value Analysis, Decision Table Testing, State Transition Testing, Scenario-Based Testing, and Error Guessing
+- **Total Checks Executed:** 14 (**10 Passed**, **4 Failed**)
+- **Defects Logged:**
+  - `DEF-01` (`TC-EP-02`): `/add` accepts and saves a whitespace-only `Name` (`" "`)
+  - `DEF-02` (`TC-BVA-02-A`): `/add` accepts below-minimum `Age = 15` (under `16`)
+  - `DEF-03` (`TC-BVA-02-B`): `/add` accepts above-maximum `Age = 101` (over `100`)
+  - `DEF-04` (`TC-EG-01`): Registering a duplicate username on `/register` crashes with `500 Internal Server Error` (`UNIQUE constraint failed`)
 
-Connect your GitHub repository.
+---
 
-Add Procfile and requirements.txt in the project root.
+## Deployment (Render.com)
+1. Create an account on Render and connect your GitHub repository.
+2. Ensure `Procfile` and `requirements.txt` are in the project root:
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn app:app`
 
-Procfile:
+---
 
-Code
-web: gunicorn app:app
-requirements.txt:
-
-Code
-Flask
-Flask-Login
-Werkzeug
-PyJWT
-gunicorn
-pytest
-Render automatically installs dependencies and runs the app with:
-
-Build Command: pip install -r requirements.txt
-
-Start Command: gunicorn app:app
-
-The application will be available at:
-
-Code
-https://student-portal.onrender.com
-Project Structure
-Code
+## Project Structure
+```text
 StudentPortal/
-│── app.py
-│── database.py
-│── students.db
-│── templates/
-│   ├── index.html
-│   ├── add_student.html
-│   ├── edit_student.html
-│   ├── login.html
-│   └── register.html
-│── static/
-│   └── style.css
-│── tests/
-│   ├── __init__.py
-│   ├── test_auth.py
-│   └── test_students.py
-│── images/
+├── API testing/
+│   ├── Test_Collection_StudentPortal.json
+│   └── Testing_Documentation.pdf
+├── Black_Box_Testing/
+│   ├── Black Box Testing Documentation.pdf
+│   ├── Defect_Report_Black_Box_Testing.pdf
+│   ├── DEFECT_REPORT.md
+│   └── TEST_CASES_AND_RESULTS.md
+├── images/
 │   ├── add_student.png
 │   ├── edit_student.png
 │   ├── index.png
 │   └── class_diagram.png
-│── Procfile
-│── requirements.txt
-│── .gitignore
-│── README.md
-
-🧪 Testing
-🔹 Run tests locally
-To execute all tests locally, use pytest:
-
-bash
-pytest -v
-The -v option provides verbose output, showing each test individually.
-
-All tests are located in the tests/ folder and cover:
-
-Authentication (register, login, logout)
-
-JWT API login and CRUD operations on students
-
-Student CRUD API (add, get, update, delete)
-
-To run a single test file:
-
-bash
-pytest -v tests/test_api_auth.py
-🔹 CI/CD Workflow (GitHub Actions)
-This repository includes a GitHub Actions workflow defined in .github/workflows/tests.yml.
-
-The workflow automatically runs on every git push or pull_request to the main branch.
-
-📄 Workflow file: tests.yml
-yaml
-name: Run Pytest
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout repo
-      uses: actions/checkout@v4
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.14'
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install pytest
-
-    - name: Run tests
-      run: pytest -v
-🎯 Results
-On every push, GitHub automatically runs all pytest tests.
-
-If all tests pass → ✅ green check mark in the Actions tab.
-
-If any test fails → ❌ red mark, with detailed logs showing the error.
+├── static/
+│   └── style.css
+├── templates/
+│   ├── add_student.html
+│   ├── edit_student.html
+│   ├── index.html
+│   ├── login.html
+│   └── register.html
+├── app.py
+├── database.py
+├── students.db
+├── start.sh
+├── Procfile
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
