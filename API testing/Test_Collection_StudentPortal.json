@@ -1,0 +1,371 @@
+{
+  "info": {
+    "_postman_id": "sp-sqe-2024-collection-v1",
+    "name": "Student Portal API — SQE Testing",
+    "description": "Postman collection for API testing of the Student Portal Flask application.\nCovers GET, POST, PUT, DELETE methods plus a negative (unauthorised) test case.\nPart of the Software Quality Engineering assignment deliverables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000",
+      "type": "string",
+      "description": "Base URL of the running Student Portal Flask app"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "JWT Bearer token — auto-populated by the Login request test script"
+    },
+    {
+      "key": "created_student_id",
+      "value": "",
+      "type": "string",
+      "description": "ID of the student created by TC-API-02 — used in TC-API-04, TC-API-05"
+    }
+  ],
+  "item": [
+    {
+      "name": "TC-API-01 — Login (POST) — Positive",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/login",
+          "host": ["{{base_url}}"],
+          "path": ["api", "login"]
+        },
+        "description": "Authenticates the admin user and retrieves a JWT token.\nThe test script automatically saves the token into the collection variable 'token'."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 200 OK",
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Assertion 2: Response body must contain a 'token' field",
+              "pm.test('Response contains token field', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('token');",
+              "    pm.expect(json.token).to.be.a('string').and.to.have.length.above(10);",
+              "});",
+              "",
+              "// Assertion 3: Save the token for subsequent requests",
+              "var json = pm.response.json();",
+              "if (json.token) {",
+              "    pm.collectionVariables.set('token', json.token);",
+              "    console.log('Token saved to collection variable.');",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-02 — Add Student (POST) — Positive",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test Student SQE\",\n  \"age\": 21,\n  \"major\": \"Computer Science\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/student",
+          "host": ["{{base_url}}"],
+          "path": ["student"]
+        },
+        "description": "Adds a new student record using a valid JWT token.\nExpects HTTP 201 and a success message in the response body."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 201 Created",
+              "pm.test('Status code is 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "// Assertion 2: Response message field must confirm addition",
+              "pm.test('Response message confirms student added', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('message');",
+              "    pm.expect(json.message).to.include('added');",
+              "});",
+              "",
+              "// Assertion 3: Save the new student ID for later use",
+              "var json = pm.response.json();",
+              "if (json.id) {",
+              "    pm.collectionVariables.set('created_student_id', String(json.id));",
+              "    console.log('Created student ID:', json.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-03 — List All Students (GET) — Positive",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/students?page=1&limit=10",
+          "host": ["{{base_url}}"],
+          "path": ["students"],
+          "query": [
+            { "key": "page",  "value": "1" },
+            { "key": "limit", "value": "10" }
+          ]
+        },
+        "description": "Retrieves the first page of student records.\nExpects HTTP 200 and a JSON array (or object with student list) in the response."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 200 OK",
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Assertion 2: Response body must be valid JSON",
+              "pm.test('Response body is valid JSON', function () {",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "// Assertion 3: Response contains student data",
+              "pm.test('Response contains students key or is an array', function () {",
+              "    var json = pm.response.json();",
+              "    var hasStudents = Array.isArray(json) || json.hasOwnProperty('students');",
+              "    pm.expect(hasStudents).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-04 — Get Student By ID (GET) — Positive",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/student/{{created_student_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["student", "{{created_student_id}}"]
+        },
+        "description": "Retrieves a single student record by ID.\nUses the ID saved from TC-API-02. Expects HTTP 200 and correct student fields."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 200 OK",
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Assertion 2: Response body contains expected student fields",
+              "pm.test('Student record contains name, age, major fields', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('name');",
+              "    pm.expect(json).to.have.property('age');",
+              "    pm.expect(json).to.have.property('major');",
+              "});",
+              "",
+              "// Assertion 3: Name matches what was posted in TC-API-02",
+              "pm.test('Student name matches expected value', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.name).to.equal('Test Student SQE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-05 — Update Student (PUT) — Positive",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Updated SQE Student\",\n  \"age\": 22,\n  \"major\": \"Artificial Intelligence\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/student/{{created_student_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["student", "{{created_student_id}}"]
+        },
+        "description": "Updates the student record created in TC-API-02.\nExpects HTTP 200 and a confirmation message in the response body."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 200 OK",
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Assertion 2: Response message confirms update",
+              "pm.test('Response message confirms update', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('message');",
+              "    pm.expect(json.message.toLowerCase()).to.include('updated');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-06 — Delete Student (DELETE) — Positive",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/student/{{created_student_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["student", "{{created_student_id}}"]
+        },
+        "description": "Deletes the student record created in TC-API-02.\nExpects HTTP 200 and a confirmation message."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 200 OK",
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Assertion 2: Response message confirms deletion",
+              "pm.test('Response message confirms deletion', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('message');",
+              "    pm.expect(json.message.toLowerCase()).to.include('deleted');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-07 — Unauthorised Access (GET) — NEGATIVE",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/students",
+          "host": ["{{base_url}}"],
+          "path": ["students"]
+        },
+        "description": "NEGATIVE TEST — Attempts to access the protected /students endpoint WITHOUT providing an Authorization header.\nExpects HTTP 401 Unauthorised and an error message in the response body."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Assertion 1: HTTP status code must be 401 Unauthorised",
+              "pm.test('Status code is 401 Unauthorised', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "",
+              "// Assertion 2: Response body contains an error field",
+              "pm.test('Response contains error field', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('error');",
+              "});",
+              "",
+              "// Assertion 3: Error message mentions authorization / missing header",
+              "pm.test('Error message indicates missing authorization', function () {",
+              "    var json = pm.response.json();",
+              "    var msg = json.error.toLowerCase();",
+              "    pm.expect(msg).to.satisfy(function(m) {",
+              "        return m.includes('authorization') || m.includes('missing') || m.includes('token');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
